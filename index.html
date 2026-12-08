@@ -1,60 +1,86 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fffdf9">
-  <meta name="description" content="Một mùa Giáng Sinh lấp lánh, dành riêng cho bé yêu.">
-  <title>Giáng Sinh Bé Yêu · Một món quà từ trái tim</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Mở Quà Giáng Sinh 🎄</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
-  <canvas id="scene" aria-hidden="true"></canvas>
-  <section id="intro" class="intro" aria-labelledby="intro-title">
-    <span class="eyebrow">A LITTLE MAGIC, JUST FOR YOU</span>
-    <h1 id="intro-title">Gửi em,<br><em>mùa đông của anh.</em></h1>
-    <p>Một chút ánh sáng. Một chút yêu thương.<br>Và một điều bất ngờ dành riêng cho em.</p>
-    <button id="open-gift" class="gift-button" type="button">🎄 Mở Quà Giáng Sinh ✨</button>
-    <span class="intro-note">CHẠM ĐỂ MỞ · NHẠC SẼ VANG LÊN</span>
-  </section>
-  <main id="main" class="main" inert aria-labelledby="christmas-title">
-    <header class="heading">
-      <span class="eyebrow">DECEMBER MAGIC · ONLY FOR YOU</span>
-      <h2 id="christmas-title" tabindex="-1">MERRY CHRISTMAS</h2>
-      <p>Giữa muôn vàn vì sao, anh vẫn chọn em.</p>
-    </header>
-    <div id="tree-touch" class="tree-touch" role="group" aria-label="Cây thông Noel: chạm để ước và bung quà, vuốt ngang để xoay">
-      <span class="tree-hint">CHẠM ĐỂ ƯỚC • VUỐT ĐỂ XOAY</span>
+  <div id="intro-screen" class="intro-screen">
+    <canvas id="intro-snow"></canvas>
+    <div class="intro-content">
+      <div class="intro-eyebrow">WINTER MAGIC • JUST FOR YOU</div>
+      <h1 class="intro-title">Gửi em,<br /><em>mùa đông của anh.</em></h1>
+      <p class="intro-sub">Một chút tuyết trắng. Một chút yêu thương.<br />Và một điều bất ngờ dành riêng cho em.</p>
+      <button id="btn-start" class="btn-gift" type="button">
+        <span>🎄</span>
+        <span>Mở Quà Giáng Sinh</span>
+        <span>✨</span>
+      </button>
+      <div class="intro-hint">CHẠM ĐỂ MỞ • NHẠC SẼ VANG LÊN</div>
     </div>
-    <section class="wishes" aria-labelledby="wish-title">
-      <span class="wish-ornament" aria-hidden="true">✧ ─── ♥ ─── ✧</span>
-      <h3 id="wish-title">🎄 CHÚC MỪNG GIÁNG SINH BÉ YÊU 🎄</h3>
-      <p id="rotating-wish">Giáng Sinh an lành nhé bé yêu của anh ❤️</p>
-      <nav class="actions" aria-label="Điều khiển món quà">
-        <button id="burst" type="button">✨ Bung Quà &amp; Đèn</button>
-        <button id="show-card" type="button">💌 Lời Chúc</button>
-        <button id="toggle-tree" type="button" aria-pressed="false">🎄 Thu / Xoay Cây</button>
-      </nav>
-    </section>
-    <footer>MADE WITH LOVE <span aria-hidden="true">♥</span> FOR MY ONLY ONE</footer>
-  </main>
-  <button id="music" class="music" type="button" aria-label="Bật nhạc" aria-pressed="false" hidden>🔇</button>
-  <dialog id="card" aria-labelledby="card-title">
-    <article class="card-inner">
-      <button id="close-card" class="close-card" type="button" aria-label="Đóng thiệp">×</button>
-      <span class="eyebrow">A CHRISTMAS LOVE LETTER</span>
-      <div class="card-symbol" aria-hidden="true">💌</div>
-      <h2 id="card-title">Gửi bé yêu của anh</h2>
-      <p id="card-message" aria-live="polite"></p>
-      <p class="signature">Thương em, mùa đông này và mãi về sau.</p>
-      <div class="card-controls">
-        <button id="previous-card" type="button" aria-label="Lời chúc trước">←</button>
-        <span id="card-count"></span>
-        <button id="next-card" type="button" aria-label="Lời chúc tiếp theo">→</button>
+  </div>
+
+  <main id="main-scene" class="main-scene hidden">
+    <canvas id="tree-canvas"></canvas>
+    <div id="gift-photos-layer" class="gift-photos-layer"></div>
+
+    <button id="btn-music" class="music-btn" type="button">🔊 Nhạc: Bật</button>
+
+    <header class="top-header">
+      <div class="scene-eyebrow">DECEMBER MAGIC • ONLY FOR YOU</div>
+      <h1 class="merry-title">MERRY CHRISTMAS</h1>
+      <p class="scene-subtitle">Giữa muôn vàn vì sao, anh vẫn chọn em.</p>
+    </header>
+
+    <footer class="bottom-panel">
+      <div class="wish-hint">CHẠM ĐỂ ƯỚC • VUỐT ĐỂ XOAY</div>
+      <div class="wish-box">
+        <div class="wish-ornament">✦ ─── ♥ ─── ✦</div>
+        <p id="rotating-wish" class="rotating-wish">🎄 CHÚC MỪNG GIÁNG SINH BÉ YÊU 🎄</p>
       </div>
-    </article>
-  </dialog>
-  <noscript><p class="no-script">Hãy bật JavaScript để mở món quà Giáng Sinh nhé ❤️</p></noscript>
+      <div class="controls-bar">
+        <button id="btn-burst" class="ctrl-btn" type="button">🎁 Bung Quà &amp; Ảnh</button>
+        <button id="btn-card" class="ctrl-btn" type="button">💌 Thiệp</button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- MODAL XEM 6 ẢNH KỶ NIỆM -->
+  <div id="photo-modal" class="card-modal hidden" role="dialog" aria-modal="true">
+    <div class="love-card photo-card">
+      <button id="btn-close-photo" class="close-card" type="button">✕</button>
+      <div class="card-header">🎁 Món Quà Kỷ Niệm Của Em ✨</div>
+      <div class="photo-frame-wrap">
+        <img id="modal-photo-img" src="assets/anh.jpg.jpg" alt="Ảnh kỷ niệm" />
+      </div>
+      <p id="modal-photo-caption" class="photo-caption"></p>
+      <div class="card-footer">
+        <button id="btn-prev-photo" class="card-nav-btn" type="button">← Ảnh trước</button>
+        <span id="photo-counter" class="card-counter">1 / 6</span>
+        <button id="btn-next-photo" class="card-nav-btn" type="button">Ảnh tiếp →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL THIỆP CHÚC MỪNG -->
+  <div id="card-modal" class="card-modal hidden" role="dialog" aria-modal="true">
+    <div class="love-card">
+      <button id="btn-close-card" class="close-card" type="button">✕</button>
+      <div class="card-header">🎄 Thiệp Giáng Sinh Gửi Em ✨</div>
+      <div id="card-body" class="card-body"></div>
+      <div class="card-footer">
+        <button id="btn-prev-wish" class="card-nav-btn" type="button">← Trước</button>
+        <span id="card-counter" class="card-counter">1 / 4</span>
+        <button id="btn-next-wish" class="card-nav-btn" type="button">Tiếp →</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
 </body>
+
 </html>

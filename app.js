@@ -1,443 +1,533 @@
-'use strict';
+const WISHES = [
+  '🎄 CHÚC MỪNG GIÁNG SINH BÉ YÊU 🎄',
+  'Giáng Sinh an lành nhé bé yêu của anh ❤️',
+  'Giữa muôn vàn vì sao, anh vẫn chọn em ✨',
+  'Mùa đông có lạnh đến đâu, có em bên cạnh là ấm 💕'
+];
 
-(() => {
-  const $ = id => document.getElementById(id);
-  const canvas = $('scene');
-  const ctx = canvas?.getContext('2d', { alpha: false });
-  const touch = $('tree-touch');
-  if (!ctx || !touch) return;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const colors = ['#c68a24', '#d94c61', '#28856b', '#d16caa'];
-  const wishes = [
-    'Giáng Sinh an lành nhé bé yêu của anh ❤️',
-    'Cảm ơn em đã đến và sưởi ấm mùa đông của anh ✨',
-    'Chúc công chúa của anh luôn xinh đẹp, vui vẻ và mãi bên anh 🎅',
-    'Món quà tuyệt nhất của anh chính là có em bên cạnh 🎁',
-    'Ngoài kia trời có lạnh, ở đây luôn có anh thương em ❤️'
-  ];
-  const letters = [
-    'Giữa những ngày đông lạnh nhất, em là điều ấm áp nhất anh có. Chúc bé yêu một Giáng Sinh bình an, ngập tràn tiếng cười và những cái ôm thật chặt. ❤️',
-    'Cảm ơn em vì những điều bé xíu mà dịu dàng: một tin nhắn, một nụ cười, một lần nắm tay. Có em, những ngày bình thường cũng hóa thành ngày lễ. ✨',
-    'Anh không xin ông già Noel món quà nào nữa. Anh chỉ mong công chúa của anh luôn khỏe mạnh, hạnh phúc, và chúng ta sẽ cùng đón thêm thật nhiều mùa Giáng Sinh. 🎄',
-    'Nếu mỗi dải sáng là một lời thương, cả bầu trời này vẫn chưa đủ nói hết lòng anh. Mùa đông này, mùa đông sau, anh vẫn muốn ở cạnh em. 💌'
-  ];
-  const rand = (a, b) => a + Math.random() * (b - a);
-  let width = 0, height = 0, area, opened = false, angle = 0;
-  let compact = false, scale = 1, burstAt = -10000, last = 0, elapsed = 0;
-  let frame = 0, wishIndex = 0, cardIndex = 0, pointer = null, holdTimer;
-  let wishTimer, fadeTimer;
-  const bokeh = [], snow = [], stars = [], floating = [];
-  let backdrop;
-  const background = document.createElement('canvas');
-  const backgroundCtx = background.getContext('2d');
+const CARD_LETTERS = [
+  'Giáng Sinh này và thật nhiều mùa Giáng Sinh sau nữa, anh chỉ mong người đi cạnh anh luôn là em. Chúc bé yêu mùa Noel thật vui và ấm áp! ❤️',
+  'Giữa muôn vàn vì sao, anh vẫn chọn em. Cảm ơn em vì đã đến và làm mùa đông của anh trở nên dịu dàng hơn rất nhiều. ✨🎄',
+  'Chúc bé yêu của anh luôn cười tươi, khỏe mạnh và được yêu thương thật nhiều. Mong hai đứa mình luôn bình yên bên nhau. 💕',
+  'Chạm vào màn hình hoặc bấm "Bung Quà & Ảnh" để mở ra những khung hình kỷ niệm của tụi mình nha! 🎁🌟'
+];
 
-  // Reuse soft glows for bokeh and ribbon lights without per-frame blur.
-  const sprites = colors.map(color => {
-    const sprite = document.createElement('canvas');
-    sprite.width = sprite.height = 32;
-    const brush = sprite.getContext('2d');
-    if (!brush) return sprite;
-    const glow = brush.createRadialGradient(16, 16, 0, 16, 16, 16);
-    glow.addColorStop(0, '#fff9e6');
-    glow.addColorStop(.15, color);
-    glow.addColorStop(1, `${color}00`);
-    brush.fillStyle = glow;
-    brush.fillRect(0, 0, 32, 32);
-    return sprite;
+const PHOTO_ITEMS = [
+  { src: 'assets/anh.jpg.jpg', caption: 'Khoảnh khắc bình yên bên nhau mùa Giáng Sinh này ❤️' },
+  { src: 'assets/anh2.jpg.jpg', caption: 'Nụ cười của em luôn làm ấm cả mùa đông của anh ✨' },
+  { src: 'assets/anh3.jpg.jpg', caption: 'Mỗi bức ảnh đều là một kỷ niệm đáng nhớ của hai đứa 🎄' },
+  { src: 'assets/anh4.jpg.jpg', caption: 'Dù đi đâu, anh vẫn luôn muốn nắm tay em đi cùng 💕' },
+  { src: 'assets/anh5.jpg.jpg', caption: 'Chúc công chúa của anh mùa Noel thật nhiều niềm vui 🌟' },
+  { src: 'assets/anh6.jpg.jpg', caption: 'Món quà Giáng Sinh nhỏ bé nhưng chứa trọn thương yêu 🎁' }
+];
+
+class ChristmasMusic {
+  constructor() {
+    this.ctx = null;
+    this.isPlaying = false;
+    this.timer = null;
+    this.step = 0;
+    this.notes = [
+      [659.25, 0.25], [659.25, 0.25], [659.25, 0.5],
+      [659.25, 0.25], [659.25, 0.25], [659.25, 0.5],
+      [659.25, 0.25], [783.99, 0.25], [523.25, 0.35], [587.33, 0.15], [659.25, 0.8],
+      [698.46, 0.25], [698.46, 0.25], [698.46, 0.35], [698.46, 0.15],
+      [698.46, 0.25], [659.25, 0.25], [659.25, 0.25], [659.25, 0.25],
+      [659.25, 0.25], [587.33, 0.25], [587.33, 0.25], [659.25, 0.25], [587.33, 0.5], [783.99, 0.5]
+    ];
+  }
+
+  async start() {
+    if (this.isPlaying) return true;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return false;
+    this.isPlaying = true;
+    try {
+      if (!this.ctx || this.ctx.state === 'closed') this.ctx = new AudioCtx();
+      if (this.ctx.state === 'suspended') await this.ctx.resume();
+      if (!this.isPlaying) return false;
+      this.playNext();
+      return true;
+    } catch (error) {
+      this.isPlaying = false;
+      clearTimeout(this.timer);
+      console.warn('Không thể phát nhạc:', error);
+      return false;
+    }
+  }
+
+  playNext() {
+    if (!this.isPlaying) return;
+    const [freq, dur] = this.notes[this.step % this.notes.length];
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.07, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.95);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+    this.step++;
+    this.timer = setTimeout(() => this.playNext(), dur * 1000 + 40);
+  }
+
+  toggle() {
+    if (this.isPlaying) {
+      this.isPlaying = false;
+      clearTimeout(this.timer);
+      return false;
+    }
+    return this.start();
+  }
+}
+
+function initIntroSnow() {
+  const canvas = document.getElementById('intro-snow');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  let w = (canvas.width = window.innerWidth);
+  let h = (canvas.height = window.innerHeight);
+
+  const flakes = Array.from({ length: 55 }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    r: Math.random() * 2.5 + 1,
+    s: Math.random() * 0.8 + 0.3,
+    a: Math.random() * 0.5 + 0.25
+  }));
+
+  window.addEventListener('resize', () => {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
   });
 
-  function resize() {
-    width = innerWidth;
-    height = innerHeight;
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    area = touch.getBoundingClientRect();
-    backdrop = ctx.createLinearGradient(0, 0, width, height);
-    backdrop.addColorStop(0, '#f8fafc');
-    backdrop.addColorStop(.5, '#fffdf9');
-    backdrop.addColorStop(1, '#f3f7f5');
-    bokeh.length = 0;
-    for (let i = 0; i < (width < 600 ? 24 : 40); i++) {
-      bokeh.push({ x: rand(0, width), y: rand(0, height), r: rand(18, 85), phase: rand(0, 6), color: i % 3 });
+  function draw() {
+    const introScreen = document.getElementById('intro-screen');
+    if (!introScreen || introScreen.classList.contains('zoom-out')) return;
+    ctx.clearRect(0, 0, w, h);
+    for (const f of flakes) {
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(148, 163, 184, ${f.a})`;
+      ctx.fill();
+      f.y += f.s;
+      f.x += Math.sin(f.y * 0.01) * 0.35;
+      if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
     }
-    if (backgroundCtx) {
-      background.width = canvas.width;
-      background.height = canvas.height;
-      backgroundCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      backgroundCtx.fillStyle = backdrop;
-      backgroundCtx.fillRect(0, 0, width, height);
-      for (const [x, y, color] of [[width * .15, height * .3, '#edcedf38'], [width * .85, height * .65, '#f0d9a538']]) {
-        const r = Math.max(width, height) * .7;
-        const glow = backgroundCtx.createRadialGradient(x, y, 0, x, y, r);
-        glow.addColorStop(0, color);
-        glow.addColorStop(1, '#fffdf900');
-        backgroundCtx.fillStyle = glow;
-        backgroundCtx.fillRect(0, 0, width, height);
-      }
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function spawnPopPhotos(openPhotoAt) {
+  const layer = document.getElementById('gift-photos-layer');
+  if (!layer) return;
+
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const spots = [
+    { x: w * 0.18, y: h * 0.26, rot: -10 },
+    { x: w * 0.82, y: h * 0.26, rot: 11 },
+    { x: w * 0.16, y: h * 0.52, rot: -8 },
+    { x: w * 0.84, y: h * 0.52, rot: 9 },
+    { x: w * 0.22, y: h * 0.72, rot: -6 },
+    { x: w * 0.78, y: h * 0.72, rot: 7 }
+  ];
+
+  PHOTO_ITEMS.forEach((item, idx) => {
+    const card = document.createElement('div');
+    card.className = 'pop-photo-card';
+    card.style.left = `${w * 0.5}px`;
+    card.style.top = `${h * 0.5}px`;
+
+    const img = document.createElement('img');
+    img.src = item.src;
+    img.alt = `Ảnh ${idx + 1}`;
+    img.onerror = () => card.remove();
+
+    card.appendChild(img);
+    card.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openPhotoAt(idx);
+    });
+
+    layer.appendChild(card);
+
+    const target = spots[idx % spots.length];
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        card.classList.add('show');
+        card.style.left = `${target.x}px`;
+        card.style.top = `${target.y}px`;
+        card.style.transform = `translate(-50%, -50%) rotate(${target.rot}deg) scale(1)`;
+      });
+    });
+
+    setTimeout(() => {
+      card.classList.add('fade-out');
+      setTimeout(() => card.remove(), 500);
+    }, 4500);
+  });
+}
+
+function initMainScene(openPhotoAt) {
+  const canvas = document.getElementById('tree-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  let width = (canvas.width = window.innerWidth);
+  let height = (canvas.height = window.innerHeight);
+
+  const ORNAMENT_COLORS = ['#dc2626', '#eab308', '#16a34a', '#e11d48', '#f59e0b'];
+  const PARTICLE_COUNT = width < 600 ? 750 : 1050;
+
+  let rotationY = 0;
+  const autoSpin = 0.008;
+  let burstEnergy = 0;
+
+  const particles = Array.from({ length: PARTICLE_COUNT }, (_, i) => {
+    const t = i / PARTICLE_COUNT;
+    const yNorm = t - 0.5;
+    const isLight = i % 11 === 0;
+    const angle = t * Math.PI * 22 + (Math.random() - 0.5) * 0.7;
+    const coneRadius = Math.pow(t, 0.92) * (isLight ? 0.96 : (0.2 + Math.random() * 0.8));
+
+    return {
+      yNorm,
+      angle,
+      rNorm: coneRadius,
+      isLight,
+      size: isLight ? Math.random() * 2.4 + 2.2 : Math.random() * 2 + 1,
+      color: isLight
+        ? ORNAMENT_COLORS[i % ORNAMENT_COLORS.length]
+        : (i % 2 === 0 ? '#15803d' : '#166534'),
+      twinkle: Math.random() * Math.PI * 2,
+      bx: (Math.random() - 0.5) * 2,
+      by: (Math.random() - 0.5) * 2,
+      bz: (Math.random() - 0.5) * 2
+    };
+  });
+
+  const snowFlakes = Array.from({ length: 85 }, () => ({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    r: Math.random() * 2.6 + 1,
+    speedY: Math.random() * 1.1 + 0.35,
+    drift: Math.random() * 0.6 - 0.3,
+    alpha: Math.random() * 0.55 + 0.25
+  }));
+
+  const wishesFloating = [];
+
+  function triggerBurst() {
+    burstEnergy = 1;
+    const icons = ['🎁', '🎄', '❤️', '🌟', '✨'];
+    for (let i = 0; i < 18; i++) {
+      wishesFloating.push({
+        x: width / 2 + (Math.random() - 0.5) * 130,
+        y: height * 0.5 + (Math.random() - 0.5) * 110,
+        vx: (Math.random() - 0.5) * 3.4,
+        vy: -Math.random() * 2.6 - 1.2,
+        icon: icons[Math.floor(Math.random() * icons.length)],
+        size: Math.random() * 12 + 16,
+        life: 1
+      });
     }
-    snow.length = stars.length = 0;
-    for (let i = 0; i < (width < 600 ? 150 : 240); i++) {
-      snow.push({ x: rand(0, width), y: rand(0, height), z: rand(.25, 1), phase: rand(0, 6) });
-    }
-    for (let i = 0; i < 65; i++) stars.push({ x: rand(0, width), y: rand(0, height), phase: rand(0, 6), r: rand(.4, 1.3) });
+    spawnPopPhotos(openPhotoAt);
   }
 
-  function burst() {
-    if (!opened || elapsed - burstAt < 1200) return;
-    burstAt = elapsed;
-    for (let i = 0; i < 24; i++) floating.push({
-      x: area.left + area.width / 2, y: area.top + area.height * .65,
-      vx: rand(-100, 100), vy: rand(-190, -70), life: 0,
-      symbol: i % 3 === 0 ? '🎁' : (i % 2 ? '❤️' : '✨'), spin: rand(-.5, .5)
-    });
-  }
-  function drawTree(dt, time) {
-    const cx = area.left + area.width / 2;
-    const treeHeight = Math.min(area.height - 70, 540);
-    const radius = Math.min(area.width * .38, treeHeight * .52);
-    const base = area.top + (area.height + treeHeight) / 2 - 14;
-    scale += ((compact ? .65 : 1) - scale) * Math.min(1, dt * 5);
-    if (!reduced.matches && !pointer) angle += dt * .18;
-    const age = (elapsed - burstAt) / 1000;
-    const bloom = age < 2.8 ? Math.sin(age / 2.8 * Math.PI) ** 2 * .08 : 0;
+  function drawStar(cx, cy, spikes, outerR, innerR) {
+    let rot = (Math.PI / 2) * 3;
+    const step = Math.PI / spikes;
     ctx.save();
-    ctx.translate(cx, base);
-    ctx.scale(scale * (1 + bloom), scale * (1 + bloom));
-    ctx.fillStyle = '#355e4920';
     ctx.beginPath();
-    ctx.ellipse(0, 10, radius * 1.05, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#805c40';
-    ctx.fillRect(-6, -18, 12, 28);
-    // Overlapping evergreen tiers make the silhouette readable at every angle.
-    for (let tier = 4; tier >= 0; tier--) {
-      const bottom = -treeHeight + treeHeight * (tier + 1) / 5;
-      const top = tier ? bottom - treeHeight * .36 : -treeHeight;
-      const r = radius * (tier + 1) / 5;
-      const foliage = ctx.createLinearGradient(-r, 0, r, 0);
-      foliage.addColorStop(0, '#397c61');
-      foliage.addColorStop(.45, '#245b45');
-      foliage.addColorStop(1, '#174432');
-      ctx.fillStyle = foliage;
-      ctx.beginPath();
-      ctx.moveTo(0, top);
-      ctx.quadraticCurveTo(-r * .35, bottom - treeHeight * .08, -r, bottom);
-      ctx.quadraticCurveTo(0, bottom + 9, r, bottom);
-      ctx.quadraticCurveTo(r * .35, bottom - treeHeight * .08, 0, top);
-      ctx.fill();
-      ctx.strokeStyle = '#76a18a88';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
-    const point = t => {
-      const a = t * Math.PI * 12 + angle;
-      const r = radius * t;
-      const z = Math.sin(a);
-      return [Math.cos(a) * r, -treeHeight + t * treeHeight + z * r * .1, z];
-    };
-    ctx.lineCap = 'round';
-    // Draw only the front-facing half of the spiral; the back is behind foliage.
-    for (const [lineWidth, alpha] of [[7, .13], [1.6, .9]]) {
-      ctx.beginPath();
-      let connected = false;
-      for (let i = 0; i <= 360; i++) {
-        const [x, y, z] = point(i / 360);
-        if (z < 0) { connected = false; continue; }
-        if (connected) ctx.lineTo(x, y);
-        else ctx.moveTo(x, y);
-        connected = true;
-      }
-      ctx.strokeStyle = '#dfb356';
-      ctx.globalAlpha = alpha;
-      ctx.lineWidth = lineWidth;
-      ctx.stroke();
-    }
-    for (let i = 1; i <= 84; i++) {
-      const [x, y, z] = point(i / 85);
-      if (z < 0) continue;
-      const color = i % colors.length;
-      ctx.globalAlpha = .7 + Math.sin(time * 1.7 + i) ** 2 * .3;
-      ctx.drawImage(sprites[color], x - 10, y - 10, 20, 20);
-      ctx.fillStyle = colors[color];
-      ctx.beginPath();
-      ctx.arc(x, y, 2.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    const starY = -treeHeight - 9;
-    ctx.drawImage(sprites[0], -33, starY - 33, 66, 66);
-    ctx.fillStyle = '#e0aa35';
-    ctx.strokeStyle = '#92651a';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -Math.PI / 2 + i * Math.PI / 5;
-      const r = i % 2 ? 6 : 15;
-      if (!i) ctx.moveTo(Math.cos(a) * r, starY + Math.sin(a) * r);
-      else ctx.lineTo(Math.cos(a) * r, starY + Math.sin(a) * r);
+    ctx.moveTo(cx, cy - outerR);
+    for (let i = 0; i < spikes; i++) {
+      ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+      rot += step;
+      ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+      rot += step;
     }
     ctx.closePath();
+    ctx.fillStyle = '#f59e0b';
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 1.5;
     ctx.fill();
     ctx.stroke();
     ctx.restore();
   }
 
-  function render(now) {
-    frame = 0;
-    const dt = Math.min((now - (last || now)) / 1000, .04);
-    last = now;
-    elapsed += dt * 1000;
-    const time = reduced.matches ? 0 : elapsed / 1000;
-    if (backgroundCtx) ctx.drawImage(background, 0, 0, width, height);
-    else { ctx.fillStyle = backdrop; ctx.fillRect(0, 0, width, height); }
-    for (const light of bokeh) {
-      ctx.globalAlpha = .1 + .08 * Math.sin(time * .4 + light.phase) ** 2;
-      const x = light.x + Math.sin(time * .12 + light.phase) * 12;
-      ctx.drawImage(sprites[light.color], x - light.r, light.y - light.r, light.r * 2, light.r * 2);
-    }
-    for (const s of stars) {
-      ctx.globalAlpha = .2 + .5 * Math.sin(time * .7 + s.phase) ** 2;
-      ctx.fillStyle = '#9b7745';
-      ctx.fillRect(s.x, s.y, s.r, s.r);
-    }
-    ctx.globalAlpha = 1;
-    if (opened) drawTree(dt, time);
-    for (const s of snow) {
-      if (!reduced.matches) {
-        s.y += dt * (18 + s.z * 38);
-        s.x += dt * (Math.sin(time * .5 + s.phase) * 9 + 4) * s.z;
-        if (s.y > height + 5) { s.y = -5; s.x = rand(0, width); }
-        if (s.x > width + 5) s.x = -5;
-        if (s.x < -5) s.x = width + 5;
-      }
-      const r = .8 + s.z * 3;
-      ctx.globalAlpha = .35 + s.z * .5;
-      ctx.fillStyle = s.z > .65 ? '#7f99ac' : '#a6b8c5';
+  window.addEventListener('resize', () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  });
+
+  let dragging = false;
+  let lastX = 0;
+  let moved = false;
+  let startX = 0;
+  let startY = 0;
+
+  canvas.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    dragging = true;
+    moved = false;
+    startX = lastX = e.clientX;
+    startY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!dragging || !e.isPrimary) return;
+    const dx = e.clientX - lastX;
+    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) moved = true;
+    rotationY += dx * 0.012;
+    lastX = e.clientX;
+  });
+
+  window.addEventListener('pointerup', e => {
+    if (!e.isPrimary) return;
+    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) moved = true;
+    if (dragging && !moved) triggerBurst();
+    dragging = false;
+  });
+
+  canvas.addEventListener('pointercancel', () => { dragging = false; });
+  canvas.addEventListener('lostpointercapture', () => { dragging = false; });
+
+  function render() {
+    ctx.clearRect(0, 0, width, height);
+
+    for (const s of snowFlakes) {
       ctx.beginPath();
-      ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(148, 163, 184, ${s.alpha})`;
       ctx.fill();
-      if (s.z > .8) {
-        ctx.strokeStyle = '#718da2';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let arm = 0; arm < 3; arm++) {
-          const a = arm * Math.PI / 3 + s.phase;
-          const dx = Math.cos(a) * r * 1.8;
-          const dy = Math.sin(a) * r * 1.8;
-          ctx.moveTo(s.x - dx, s.y - dy);
-          ctx.lineTo(s.x + dx, s.y + dy);
-        }
-        ctx.stroke();
-      }
+      s.y += s.speedY;
+      s.x += s.drift + Math.sin(s.y * 0.012) * 0.25;
+      if (s.y > height) { s.y = -6; s.x = Math.random() * width; }
+      if (s.x > width) s.x = 0;
+      if (s.x < 0) s.x = width;
     }
-    for (let i = floating.length - 1; i >= 0; i--) {
-      const f = floating[i];
-      f.life += dt;
-      if (f.life > 3) { floating.splice(i, 1); continue; }
-      f.x += f.vx * dt;
-      f.y += f.vy * dt;
-      f.vy += (f.symbol === '🎁' ? 100 : -8) * dt;
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, 3 - f.life);
-      ctx.translate(f.x, f.y);
-      ctx.rotate(f.spin * f.life);
-      ctx.font = '24px Arial';
-      ctx.textAlign = 'center';
-      ctx.fillText(f.symbol, 0, 0);
-      ctx.restore();
+
+    burstEnergy *= 0.92;
+    if (!dragging) rotationY += autoSpin;
+
+    const treeHeight = Math.min(height * 0.44, 330);
+    const maxRadius = Math.min(width * 0.34, 155);
+    const centerX = width / 2;
+    const centerY = height * 0.51;
+    const fov = 520;
+
+    const trunkW = Math.max(16, maxRadius * 0.18);
+    const trunkH = treeHeight * 0.13;
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(centerX - trunkW / 2, centerY + treeHeight * 0.48, trunkW, trunkH);
+
+    const projected = [];
+    for (const p of particles) {
+      const theta = p.angle + rotationY;
+      const baseR = p.rNorm * maxRadius;
+      const burst = burstEnergy * 120;
+
+      const x3d = Math.cos(theta) * baseR + p.bx * burst;
+      const y3d = p.yNorm * treeHeight + p.by * burst;
+      const z3d = Math.sin(theta) * baseR + p.bz * burst;
+
+      const scale = fov / (fov + z3d + 220);
+      projected.push({
+        x: centerX + x3d * scale,
+        y: centerY + y3d * scale,
+        z: z3d,
+        scale,
+        p
+      });
+    }
+
+    projected.sort((a, b) => b.z - a.z);
+
+    for (const item of projected) {
+      const { x, y, scale, p } = item;
+      p.twinkle += 0.07;
+      const radius = Math.max(1.2, p.size * scale);
+
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = p.isLight ? (0.65 + 0.35 * Math.sin(p.twinkle)) : 0.88;
+      ctx.fill();
     }
     ctx.globalAlpha = 1;
-    if (!document.hidden) frame = requestAnimationFrame(render);
-  }
 
-  function rotateWish() {
-    clearTimeout(wishTimer);
-    wishTimer = setTimeout(() => {
-      if (!document.hidden) {
-        $('rotating-wish')?.classList.add('fading');
-        fadeTimer = setTimeout(() => {
-          wishIndex = (wishIndex + 1) % wishes.length;
-          const el = $('rotating-wish');
-          if (el) { el.textContent = wishes[wishIndex]; el.classList.remove('fading'); }
-        }, 500);
+    drawStar(centerX, centerY - treeHeight * 0.53 - burstEnergy * 20, 5, 15, 6.5);
+
+    ctx.textAlign = 'center';
+    for (let i = wishesFloating.length - 1; i >= 0; i--) {
+      const w = wishesFloating[i];
+      w.x += w.vx;
+      w.y += w.vy;
+      w.life -= 0.015;
+      if (w.life <= 0) {
+        wishesFloating.splice(i, 1);
+        continue;
       }
-      rotateWish();
-    }, 5500);
+      ctx.globalAlpha = w.life;
+      ctx.font = `${Math.round(w.size)}px sans-serif`;
+      ctx.fillText(w.icon, w.x, w.y);
+    }
+    ctx.globalAlpha = 1;
+
+    requestAnimationFrame(render);
   }
 
-  function showLetter(step = 0) {
-    cardIndex = (cardIndex + step + letters.length) % letters.length;
-    if ($('card-message')) $('card-message').textContent = letters[cardIndex];
-    if ($('card-count')) $('card-count').textContent = `${cardIndex + 1} / ${letters.length}`;
-  }
-  // Jingle Bells with short look-ahead scheduling and soft bell overtones.
-  const melody = [
-    [76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],
-    [77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],
-    [76,1],[74,1],[74,1],[76,1],[74,2],[79,2],
-    [76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],
-    [77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],
-    [79,1],[79,1],[77,1],[74,1],[72,4],[0,3]
-  ];
-  let audio, master, audioTimer, musicOn = false, noteIndex = 0, nextNote = 0;
+  render();
+  return { triggerBurst };
+}
 
-  function scheduleMusic() {
-    if (!musicOn || !audio || audio.state !== 'running') return;
-    while (nextNote < audio.currentTime + .3) {
-      const [note, beats] = melody[noteIndex];
-      const duration = beats * .37;
-      if (note) {
-        for (const [overtone, volume] of [[1, .7], [2, .12]]) {
-          const oscillator = audio.createOscillator();
-          const gain = audio.createGain();
-          oscillator.type = 'sine';
-          oscillator.frequency.value = 440 * 2 ** ((note - 69) / 12) * overtone;
-          gain.gain.setValueAtTime(0, nextNote);
-          gain.gain.linearRampToValueAtTime(volume, nextNote + .012);
-          gain.gain.exponentialRampToValueAtTime(.001, nextNote + duration + .3);
-          oscillator.connect(gain);
-          gain.connect(master);
-          oscillator.start(nextNote);
-          oscillator.stop(nextNote + duration + .35);
-          oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
-        }
-      }
-      nextNote += duration;
-      noteIndex = (noteIndex + 1) % melody.length;
-    }
+document.addEventListener('DOMContentLoaded', () => {
+  initIntroSnow();
+
+  const music = new ChristmasMusic();
+  const introScreen = document.getElementById('intro-screen');
+  const mainScene = document.getElementById('main-scene');
+  const btnStart = document.getElementById('btn-start');
+  const btnMusic = document.getElementById('btn-music');
+
+  // Modal 6 ảnh kỷ niệm
+  const photoModal = document.getElementById('photo-modal');
+  const modalPhotoImg = document.getElementById('modal-photo-img');
+  const modalPhotoCaption = document.getElementById('modal-photo-caption');
+  const photoCounter = document.getElementById('photo-counter');
+  let photoIdx = 0;
+
+  function renderPhoto() {
+    const item = PHOTO_ITEMS[photoIdx];
+    modalPhotoImg.src = item.src;
+    modalPhotoCaption.textContent = item.caption;
+    photoCounter.textContent = `${photoIdx + 1} / ${PHOTO_ITEMS.length}`;
   }
 
-  async function toggleMusic() {
-    const button = $('music');
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio || !button) {
-      if (button) { button.disabled = true; button.setAttribute('aria-label', 'Trình duyệt không hỗ trợ âm thanh'); }
-      return;
-    }
-    button.disabled = true;
-    try {
-      if (!audio) {
-        audio = new Audio();
-        master = audio.createGain();
-        master.gain.value = .12;
-        master.connect(audio.destination);
-      }
-      if (musicOn) {
-        musicOn = false;
-        clearInterval(audioTimer);
-        await audio.suspend();
-      } else {
-        await audio.resume();
-        musicOn = true;
-        nextNote = audio.currentTime + .05;
-        scheduleMusic();
-        audioTimer = setInterval(scheduleMusic, 100);
-      }
-      button.textContent = musicOn ? '🔊' : '🔇';
-      button.setAttribute('aria-pressed', String(musicOn));
-      button.setAttribute('aria-label', musicOn ? 'Tắt nhạc' : 'Bật nhạc');
-    } catch {
-      musicOn = false;
-      clearInterval(audioTimer);
-      button.textContent = '🔇';
-      button.setAttribute('aria-pressed', 'false');
-      button.setAttribute('aria-label', 'Thử bật lại nhạc');
-    } finally {
-      button.disabled = false;
-    }
+  function openPhotoAt(idx) {
+    photoIdx = ((idx % PHOTO_ITEMS.length) + PHOTO_ITEMS.length) % PHOTO_ITEMS.length;
+    renderPhoto();
+    photoModal.classList.remove('hidden');
   }
 
-  $('open-gift')?.addEventListener('click', () => {
-    if (opened) return;
-    opened = true;
-    document.body.classList.add('opened');
-    if ($('intro')) $('intro').inert = true;
-    if ($('main')) $('main').inert = false;
-    if ($('music')) $('music').hidden = false;
-    $('christmas-title')?.focus({ preventScroll: true });
-    toggleMusic();
-    resize();
-    setTimeout(resize, 1600);
-    rotateWish();
-  });
-  $('music')?.addEventListener('click', toggleMusic);
-  $('burst')?.addEventListener('click', burst);
-  $('toggle-tree')?.addEventListener('click', () => {
-    compact = !compact;
-    angle += Math.PI / 2;
-    $('toggle-tree')?.setAttribute('aria-pressed', String(compact));
-  });
-  $('show-card')?.addEventListener('click', () => { showLetter(); $('card')?.showModal(); });
-  $('close-card')?.addEventListener('click', () => $('card')?.close());
-  $('previous-card')?.addEventListener('click', () => showLetter(-1));
-  $('next-card')?.addEventListener('click', () => showLetter(1));
-  $('card')?.addEventListener('click', event => {
-    if (event.target !== $('card')) return;
-    const rect = $('card').getBoundingClientRect();
-    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) $('card').close();
+  let sceneController = null;
+
+  btnStart.addEventListener('click', async () => {
+    btnStart.disabled = true;
+    introScreen.classList.add('zoom-out');
+    mainScene.classList.remove('hidden');
+    if (!sceneController) sceneController = initMainScene(openPhotoAt);
+    setTimeout(() => sceneController?.triggerBurst(), 350);
+    btnMusic.disabled = true;
+    const playing = await music.start();
+    btnMusic.textContent = playing ? '🔊 Nhạc: Bật' : '🔇 Nhạc: Tắt';
+    btnMusic.disabled = false;
   });
 
-  touch.addEventListener('pointerdown', event => {
-    if (!opened || pointer || (event.pointerType === 'mouse' && event.button !== 0)) return;
-    pointer = { id: event.pointerId, x: event.clientX, startX: event.clientX, startY: event.clientY, moved: false, held: false };
-    touch.setPointerCapture(event.pointerId);
-    holdTimer = setTimeout(() => { if (pointer && !pointer.moved) { pointer.held = true; burst(); } }, 450);
+  btnMusic.addEventListener('click', async () => {
+    btnMusic.disabled = true;
+    const playing = await music.toggle();
+    btnMusic.textContent = playing ? '🔊 Nhạc: Bật' : '🔇 Nhạc: Tắt';
+    btnMusic.disabled = false;
   });
-  touch.addEventListener('pointermove', event => {
-    if (!pointer || pointer.id !== event.pointerId) return;
-    if (Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) > 8) {
-      pointer.moved = true;
-      clearTimeout(holdTimer);
+
+  document.getElementById('btn-burst').addEventListener('click', () => {
+    sceneController?.triggerBurst();
+  });
+
+  document.getElementById('btn-close-photo').addEventListener('click', () => {
+    photoModal.classList.add('hidden');
+  });
+
+  photoModal.addEventListener('click', e => {
+    if (e.target === photoModal) photoModal.classList.add('hidden');
+  });
+
+  document.getElementById('btn-prev-photo').addEventListener('click', () => {
+    openPhotoAt(photoIdx - 1);
+  });
+
+  document.getElementById('btn-next-photo').addEventListener('click', () => {
+    openPhotoAt(photoIdx + 1);
+  });
+
+  const photoFrame = photoModal.querySelector('.photo-frame-wrap');
+  let swipeStart = null;
+  photoFrame.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    swipeStart = { x: e.clientX, y: e.clientY };
+    photoFrame.setPointerCapture(e.pointerId);
+  });
+  photoFrame.addEventListener('pointerup', e => {
+    if (!swipeStart) return;
+    const dx = e.clientX - swipeStart.x;
+    const dy = e.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      openPhotoAt(photoIdx + (dx < 0 ? 1 : -1));
     }
-    angle += (event.clientX - pointer.x) * .012;
-    pointer.x = event.clientX;
   });
-  function endPointer(event) {
-    if (!pointer || pointer.id !== event.pointerId) return;
-    clearTimeout(holdTimer);
-    if (event.type === 'pointerup' && !pointer.moved && !pointer.held) burst();
-    pointer = null;
+  photoFrame.addEventListener('pointercancel', () => { swipeStart = null; });
+  photoFrame.addEventListener('dragstart', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      photoModal.classList.add('hidden');
+      cardModal.classList.add('hidden');
+    } else if (!photoModal.classList.contains('hidden')) {
+      if (e.key === 'ArrowLeft') openPhotoAt(photoIdx - 1);
+      if (e.key === 'ArrowRight') openPhotoAt(photoIdx + 1);
+    }
+  });
+
+  let wishIdx = 0;
+  const wishEl = document.getElementById('rotating-wish');
+  setInterval(() => {
+    wishIdx = (wishIdx + 1) % WISHES.length;
+    wishEl.style.opacity = '0';
+    setTimeout(() => {
+      wishEl.textContent = WISHES[wishIdx];
+      wishEl.style.opacity = '1';
+    }, 350);
+  }, 4000);
+
+  const cardModal = document.getElementById('card-modal');
+  const cardBody = document.getElementById('card-body');
+  const cardCounter = document.getElementById('card-counter');
+  let letterIdx = 0;
+
+  function renderLetter() {
+    cardBody.textContent = CARD_LETTERS[letterIdx];
+    cardCounter.textContent = `${letterIdx + 1} / ${CARD_LETTERS.length}`;
   }
-  touch.addEventListener('pointerup', endPointer);
-  touch.addEventListener('pointercancel', endPointer);
-  touch.addEventListener('lostpointercapture', endPointer);
-  addEventListener('resize', resize);
-  addEventListener('scroll', () => { area = touch.getBoundingClientRect(); }, { passive: true });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      if (audio && musicOn) audio.suspend().catch(() => {});
-    } else {
-      last = 0;
-      if (!frame) frame = requestAnimationFrame(render);
-      if (audio && musicOn) audio.resume().then(() => {
-        nextNote = audio.currentTime + .05;
-        scheduleMusic();
-      }).catch(() => {});
-    }
+
+  document.getElementById('btn-card').addEventListener('click', () => {
+    renderLetter();
+    cardModal.classList.remove('hidden');
   });
-  addEventListener('pagehide', () => {
-    clearTimeout(wishTimer);
-    clearTimeout(fadeTimer);
-    clearTimeout(holdTimer);
-    clearInterval(audioTimer);
-    cancelAnimationFrame(frame);
-    frame = 0;
+
+  document.getElementById('btn-close-card').addEventListener('click', () => {
+    cardModal.classList.add('hidden');
   });
-  addEventListener('pageshow', event => {
-    if (!event.persisted) return;
-    last = 0;
-    if (!frame) frame = requestAnimationFrame(render);
-    if (opened) rotateWish();
-    if (musicOn) audioTimer = setInterval(scheduleMusic, 100);
+
+  cardModal.addEventListener('click', e => {
+    if (e.target === cardModal) cardModal.classList.add('hidden');
   });
-  resize();
-  frame = requestAnimationFrame(render);
-})();
 
+  document.getElementById('btn-prev-wish').addEventListener('click', () => {
+    letterIdx = (letterIdx - 1 + CARD_LETTERS.length) % CARD_LETTERS.length;
+    renderLetter();
+  });
 
-
-
+  document.getElementById('btn-next-wish').addEventListener('click', () => {
+    letterIdx = (letterIdx + 1) % CARD_LETTERS.length;
+    renderLetter();
+  });
+});
