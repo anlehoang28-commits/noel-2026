@@ -97,8 +97,8 @@ dialog[open] { animation: unfold .5s ease both; }
 
 .pop-photo-card {
   position: absolute;
-  width: 72px;
-  height: 88px;
+  width: clamp(64px, 18vw, 104px);
+  height: clamp(80px, 22vw, 128px);
   padding: 4px 4px 12px;
   border-radius: 10px;
   background: #ffffff;
@@ -108,7 +108,16 @@ dialog[open] { animation: unfold .5s ease both; }
   cursor: pointer;
   transform: translate(-50%, -50%) scale(0.3);
   opacity: 0;
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1), top 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+
+.pop-photo-card::after {
+  content: '🎁';
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  font-size: 20px;
+  pointer-events: none;
 }
 
 .pop-photo-card.show {
@@ -117,6 +126,7 @@ dialog[open] { animation: unfold .5s ease both; }
 
 .pop-photo-card.fade-out {
   opacity: 0;
+  pointer-events: none;
   transform: translate(-50%, -85%) scale(0.75) !important;
 }
 

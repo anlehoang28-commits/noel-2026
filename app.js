@@ -12,6 +12,7 @@ const CARD_LETTERS = [
   'Chạm vào màn hình hoặc bấm "Bung Quà & Ảnh" để mở ra những khung hình kỷ niệm của tụi mình nha! 🎁🌟'
 ];
 
+// Đường dẫn theo tên file thực tế trong assets/; có thể dùng .jpg, .jpeg, .png hoặc .webp.
 const PHOTO_ITEMS = [
   { src: 'assets/anh.jpg.jpg', caption: 'Khoảnh khắc bình yên bên nhau mùa Giáng Sinh này ❤️' },
   { src: 'assets/anh2.jpg.jpg', caption: 'Nụ cười của em luôn làm ấm cả mùa đông của anh ✨' },
@@ -127,6 +128,7 @@ function initIntroSnow() {
 function spawnPopPhotos(openPhotoAt) {
   const layer = document.getElementById('gift-photos-layer');
   if (!layer) return;
+  layer.replaceChildren();
 
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -135,20 +137,39 @@ function spawnPopPhotos(openPhotoAt) {
     { x: w * 0.82, y: h * 0.26, rot: 11 },
     { x: w * 0.16, y: h * 0.52, rot: -8 },
     { x: w * 0.84, y: h * 0.52, rot: 9 },
-    { x: w * 0.22, y: h * 0.72, rot: -6 },
-    { x: w * 0.78, y: h * 0.72, rot: 7 }
+    { x: w * 0.22, y: h * 0.64, rot: -6 },
+    { x: w * 0.78, y: h * 0.64, rot: 7 }
   ];
 
   PHOTO_ITEMS.forEach((item, idx) => {
-    const card = document.createElement('div');
+    const card = document.createElement('button');
+    card.type = 'button';
     card.className = 'pop-photo-card';
+    card.setAttribute('aria-label', `Mở ảnh ${idx + 1}: ${item.caption}`);
     card.style.left = `${w * 0.5}px`;
-    card.style.top = `${h * 0.5}px`;
+    card.style.top = `${h * 0.49}px`;
 
     const img = document.createElement('img');
-    img.src = item.src;
     img.alt = `Ảnh ${idx + 1}`;
+    img.draggable = false;
     img.onerror = () => card.remove();
+    img.onload = () => {
+      if (!card.isConnected) return;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (!card.isConnected) return;
+          const target = spots[idx % spots.length];
+          card.classList.add('show');
+          card.style.left = `${target.x}px`;
+          card.style.top = `${target.y}px`;
+          card.style.transform = `translate(-50%, -50%) rotate(${target.rot}deg) scale(1)`;
+        });
+      });
+      setTimeout(() => {
+        card.classList.add('fade-out');
+        setTimeout(() => card.remove(), 700);
+      }, 6500);
+    };
 
     card.appendChild(img);
     card.addEventListener('click', (e) => {
@@ -157,21 +178,7 @@ function spawnPopPhotos(openPhotoAt) {
     });
 
     layer.appendChild(card);
-
-    const target = spots[idx % spots.length];
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        card.classList.add('show');
-        card.style.left = `${target.x}px`;
-        card.style.top = `${target.y}px`;
-        card.style.transform = `translate(-50%, -50%) rotate(${target.rot}deg) scale(1)`;
-      });
-    });
-
-    setTimeout(() => {
-      card.classList.add('fade-out');
-      setTimeout(() => card.remove(), 500);
-    }, 4500);
+    img.src = item.src;
   });
 }
 
@@ -442,6 +449,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderPhoto() {
     const item = PHOTO_ITEMS[photoIdx];
+    modalPhotoImg.hidden = true;
+    modalPhotoImg.alt = item.caption;
+    modalPhotoImg.onload = () => { modalPhotoImg.hidden = false; };
+    modalPhotoImg.onerror = () => { modalPhotoImg.hidden = true; };
     modalPhotoImg.src = item.src;
     modalPhotoCaption.textContent = item.caption;
     photoCounter.textContent = `${photoIdx + 1} / ${PHOTO_ITEMS.length}`;
