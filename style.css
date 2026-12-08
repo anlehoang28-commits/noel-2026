@@ -1,0 +1,59 @@
+:root { color-scheme: light; --gold: #62400d; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse at 20% 25%, #fffdf9, #f8fafc 65%, #f3f7f5); color: #183b2e; font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; }
+.intro h1, .heading h2, .card-inner h2 { font-family: 'Palatino Linotype', 'Times New Roman', serif; }
+.heading, .wishes { min-width: 0; max-width: 100%; }
+.heading h2 { overflow-wrap: anywhere; }
+.tree-hint { padding: 0 8px; line-height: 1.8; }
+@media (max-width: 480px) { .actions button { flex: 1 1 105px; } }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .25s, transform .25s; }
+button:hover { background-color: #ede5d6; }
+button:active { transform: scale(.96); }
+button:focus-visible, h2:focus-visible { outline: 2px solid #276b56; outline-offset: 5px; }
+[hidden] { display: none !important; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.eyebrow { font: 600 10px/1.6 Arial, sans-serif; letter-spacing: .28em; color: var(--gold); }
+.intro { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 24px; text-align: center; background: radial-gradient(ellipse, #fffdf950, #f8fafc88); transition: opacity 1s, transform 1s, visibility 1s; }
+.intro h1 { margin: 0; font-size: clamp(38px, 7vw, 72px); line-height: 1.2; font-weight: 400; }
+.intro h1 em { color: var(--gold); text-shadow: none; }
+.intro p { margin: 0; color: #43392f; line-height: 1.9; font-size: 15px; font-weight: 500; }
+.gift-button { max-width: 100%; padding: 20px 24px; margin-top: 12px; border: 1px solid #b18a4e; border-radius: 50px; color: #5c202d; background: linear-gradient(120deg, #fff4e1, #fffdf9 55%, #f4e7cd); font-weight: 700; font-size: clamp(14px, 3.8vw, 19px); animation: heartbeat 2.8s ease-in-out infinite; }
+.intro-note { color: #493e34; font: 600 10px/1.5 Arial, sans-serif; letter-spacing: .15em; }
+body.opened .intro { opacity: 0; transform: scale(1.12); visibility: hidden; pointer-events: none; }
+.main { position: relative; width: min(100%, 960px); min-height: 100svh; margin: auto; display: flex; flex-direction: column; align-items: center; padding: max(32px, env(safe-area-inset-top)) 20px max(15px, env(safe-area-inset-bottom)); opacity: 0; transform: scale(.96); transition: opacity 1.4s .15s, transform 1.4s .15s; }
+body.opened .main { opacity: 1; transform: scale(1); }
+.heading { text-align: center; pointer-events: none; }
+.heading h2 { margin: 12px 0 9px; font-style: italic; font-weight: 700; font-size: clamp(28px, 5.6vw, 55px); letter-spacing: .06em; color: #632331; text-shadow: none; }
+.heading p { margin: 0; color: #34473b; font-size: 13px; font-weight: 500; font-style: italic; }
+.tree-touch { position: relative; width: 100%; flex: 1; min-height: clamp(360px, 54svh, 620px); touch-action: pan-y; user-select: none; }
+.tree-hint { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font: 600 10px/1.8 Arial, sans-serif; letter-spacing: .14em; color: #304536; }
+.wishes { width: min(100%, 620px); padding: 12px 22px 18px; text-align: center; border: 1px solid #b9a582; border-radius: 20px; background: linear-gradient(140deg, #ffffffed, #fff8edee); box-shadow: 0 8px 32px #6e594312, inset 0 0 28px #ffffff80; }
+.wish-ornament { color: #62400d; font-size: 12px; letter-spacing: .25em; }
+.wishes h3 { margin: 10px 0; color: #163e2b; font-size: clamp(12px, 2.8vw, 17px); font-weight: 700; line-height: 1.7; }
+#rotating-wish { min-height: 44px; margin: 0 0 12px; color: #472c32; font-size: 14px; font-weight: 600; line-height: 1.6; transition: opacity .5s; }
+#rotating-wish.fading { opacity: 0; }
+.actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.actions button, .card-controls button { border: 1px solid #998361; border-radius: 24px; padding: 11px 13px; color: #183e2b; background: #fffaf0; font: 600 11px/1.4 Arial, sans-serif; min-height: 44px; }
+footer { margin-top: 17px; color: #493e34; font: 500 10px/1.5 Arial, sans-serif; letter-spacing: .2em; text-align: center; }
+footer span { color: #a64358; margin: 0 6px; }
+.music { position: fixed; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 4; border: 1px solid #8c683b; border-radius: 50%; width: 44px; height: 44px; background: #fffaf0ee; font-size: 19px; }
+dialog { width: min(90vw, 460px); max-height: 88svh; padding: 0; color: #302923; border: 1px solid #b18a4e; border-radius: 22px; background: #fffdf9; box-shadow: 0 16px 80px #4a554b25; }
+dialog::backdrop { background: #d9e2deaa; backdrop-filter: blur(8px); }
+dialog[open] { animation: unfold .5s ease both; }
+.card-inner { position: relative; text-align: center; padding: 45px 28px 25px; }
+.close-card { position: absolute; right: 10px; top: 8px; width: 44px; height: 44px; border: 0; background: transparent; color: #735d45; font-size: 28px; }
+.card-symbol { margin: 22px 0 10px; font-size: 42px; }
+.card-inner h2 { font-size: 27px; font-style: italic; color: var(--gold); font-weight: 400; }
+#card-message { min-height: 100px; line-height: 1.9; font-size: 17px; }
+.signature { color: #4f382e; font-size: 13px; font-style: italic; }
+.card-controls { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 22px; }
+.card-controls button { width: 48px; font-size: 19px; }
+#card-count { font: 12px Arial, sans-serif; color: #805e31; }
+.no-script { position: fixed; inset: auto 15px 15px; z-index: 5; text-align: center; background: #fff4e1; padding: 16px; }
+@keyframes heartbeat { 50% { box-shadow: 0 0 42px #ff993a70, 0 0 65px #ff2a5525; transform: scale(1.025); } }
+@keyframes unfold { from { opacity: 0; transform: perspective(800px) rotateY(-20deg) scale(.85); } to { opacity: 1; transform: perspective(800px) rotateY(0) scale(1); } }
+@media (max-width: 480px) { .main { padding-left: 12px; padding-right: 12px; padding-top: max(58px, env(safe-area-inset-top)); } .heading .eyebrow { font-size: 8px; } .wishes { padding: 10px 10px 14px; } .actions { gap: 6px; } .actions button { padding: 10px 9px; font-size: 10px; } .tree-touch { min-height: clamp(330px, 49svh, 520px); } }
+@media (max-height: 650px) { .main { padding-top: 50px; } .heading h2 { margin-top: 6px; font-size: 27px; } .tree-touch { min-height: 290px; } footer { margin-top: 10px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+
