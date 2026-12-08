@@ -183,29 +183,32 @@ function initMainScene(openPhotoAt) {
   let width = (canvas.width = window.innerWidth);
   let height = (canvas.height = window.innerHeight);
 
-  const ORNAMENT_COLORS = ['#dc2626', '#eab308', '#16a34a', '#e11d48', '#f59e0b'];
-  const PARTICLE_COUNT = width < 600 ? 750 : 1050;
+  const ORNAMENT_COLORS = ['#b91c1c', '#e9b949', '#fef3c7', '#dc4655'];
+  const PARTICLE_COUNT = width < 600 ? 1600 : 2400;
 
   let rotationY = 0;
-  const autoSpin = 0.008;
+  const autoSpin = 0.003;
   let burstEnergy = 0;
 
   const particles = Array.from({ length: PARTICLE_COUNT }, (_, i) => {
-    const t = i / PARTICLE_COUNT;
-    const yNorm = t - 0.5;
-    const isLight = i % 11 === 0;
-    const angle = t * Math.PI * 22 + (Math.random() - 0.5) * 0.7;
-    const coneRadius = Math.pow(t, 0.92) * (isLight ? 0.96 : (0.2 + Math.random() * 0.8));
+    const isGarland = i % 6 === 0;
+    const isLight = !isGarland && i % 23 === 0;
+    const t = isGarland ? i / PARTICLE_COUNT : Math.random();
+    const tier = Math.min(5, Math.floor(t * 6));
+    const branch = (t * 6) % 1;
+    const coneRadius = (0.12 + tier * 0.145) * (0.35 + branch * 0.65);
+    const angle = isGarland ? t * Math.PI * 10 : Math.random() * Math.PI * 2;
 
     return {
-      yNorm,
+      yNorm: t - 0.5,
       angle,
-      rNorm: coneRadius,
+      rNorm: isGarland ? 0.06 + t * 0.94 : coneRadius * (isLight ? 1 : 0.65 + Math.random() * 0.35),
       isLight,
-      size: isLight ? Math.random() * 2.4 + 2.2 : Math.random() * 2 + 1,
-      color: isLight
+      isGarland,
+      size: isGarland ? 1.8 : isLight ? 4 + Math.random() * 2 : 1.4 + Math.random() * 1.6,
+      color: isGarland ? '#ffe3a0' : isLight
         ? ORNAMENT_COLORS[i % ORNAMENT_COLORS.length]
-        : (i % 2 === 0 ? '#15803d' : '#166534'),
+        : ['#0b4535', '#126347', '#1b8057', '#399364'][i % 4],
       twinkle: Math.random() * Math.PI * 2,
       bx: (Math.random() - 0.5) * 2,
       by: (Math.random() - 0.5) * 2,
@@ -254,9 +257,15 @@ function initMainScene(openPhotoAt) {
       rot += step;
     }
     ctx.closePath();
-    ctx.fillStyle = '#f59e0b';
-    ctx.strokeStyle = '#b45309';
-    ctx.lineWidth = 1.5;
+    const gold = ctx.createLinearGradient(cx - outerR, cy - outerR, cx + outerR, cy + outerR);
+    gold.addColorStop(0, '#fff8d6');
+    gold.addColorStop(0.5, '#f6cb65');
+    gold.addColorStop(1, '#c58b2b');
+    ctx.fillStyle = gold;
+    ctx.shadowColor = '#f4bf55';
+    ctx.shadowBlur = 20;
+    ctx.strokeStyle = '#fff0b5';
+    ctx.lineWidth = 1;
     ctx.fill();
     ctx.stroke();
     ctx.restore();
@@ -318,16 +327,33 @@ function initMainScene(openPhotoAt) {
     burstEnergy *= 0.92;
     if (!dragging) rotationY += autoSpin;
 
-    const treeHeight = Math.min(height * 0.44, 330);
-    const maxRadius = Math.min(width * 0.34, 155);
+    const treeHeight = Math.min(height * 0.46, 380);
+    const maxRadius = Math.min(width * 0.32, 170);
     const centerX = width / 2;
-    const centerY = height * 0.51;
-    const fov = 520;
+    const centerY = height * 0.49;
+    const fov = 800;
+    const baseScale = fov / (fov + 100);
+    const treeBottom = centerY + treeHeight * 0.5 * baseScale;
 
-    const trunkW = Math.max(16, maxRadius * 0.18);
-    const trunkH = treeHeight * 0.13;
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(centerX - trunkW / 2, centerY + treeHeight * 0.48, trunkW, trunkH);
+    const halo = ctx.createRadialGradient(centerX, centerY, 10, centerX, centerY, treeHeight * 0.7);
+    halo.addColorStop(0, 'rgba(238, 202, 128, 0.18)');
+    halo.addColorStop(1, 'rgba(238, 202, 128, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(centerX - treeHeight, centerY - treeHeight, treeHeight * 2, treeHeight * 2);
+
+    ctx.beginPath();
+    ctx.ellipse(centerX, treeBottom + 16, maxRadius * 0.85, 13, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(29, 68, 48, 0.12)';
+    ctx.fill();
+
+    const trunkW = Math.max(14, maxRadius * 0.14);
+    const trunkH = treeHeight * 0.1;
+    const wood = ctx.createLinearGradient(centerX - trunkW / 2, 0, centerX + trunkW / 2, 0);
+    wood.addColorStop(0, '#68402b');
+    wood.addColorStop(0.5, '#a47649');
+    wood.addColorStop(1, '#593322');
+    ctx.fillStyle = wood;
+    ctx.fillRect(centerX - trunkW / 2, treeBottom - 8, trunkW, trunkH);
 
     const projected = [];
     for (const p of particles) {
@@ -339,7 +365,7 @@ function initMainScene(openPhotoAt) {
       const y3d = p.yNorm * treeHeight + p.by * burst;
       const z3d = Math.sin(theta) * baseR + p.bz * burst;
 
-      const scale = fov / (fov + z3d + 220);
+      const scale = fov / (fov + z3d + 100);
       projected.push({
         x: centerX + x3d * scale,
         y: centerY + y3d * scale,
@@ -359,12 +385,21 @@ function initMainScene(openPhotoAt) {
       ctx.beginPath();
       ctx.arc(x, y, radius, 0, Math.PI * 2);
       ctx.fillStyle = p.color;
-      ctx.globalAlpha = p.isLight ? (0.65 + 0.35 * Math.sin(p.twinkle)) : 0.88;
+      ctx.globalAlpha = p.isGarland ? 0.75 + 0.25 * Math.sin(p.twinkle) : 1;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = p.isGarland ? 9 : p.isLight ? 5 : 0;
       ctx.fill();
+      ctx.shadowBlur = 0;
+      if (p.isLight) {
+        ctx.beginPath();
+        ctx.arc(x - radius * 0.3, y - radius * 0.35, radius * 0.28, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
 
-    drawStar(centerX, centerY - treeHeight * 0.53 - burstEnergy * 20, 5, 15, 6.5);
+    drawStar(centerX, centerY - treeHeight * 0.5 * baseScale - 10 - burstEnergy * 20, 5, 19, 8);
 
     ctx.textAlign = 'center';
     for (let i = wishesFloating.length - 1; i >= 0; i--) {
